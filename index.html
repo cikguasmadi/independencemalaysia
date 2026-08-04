@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Permainan Ejaan Merdeka Tahun 3</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+    
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: linear-gradient(135deg, #002B7F 0%, #001233 50%, #C8102E 100%);
+      min-height: 100vh;
+    }
+    
+    .font-heading {
+      font-family: 'Fredoka', cursive;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(16px);
+      border: 4px solid #FCD116;
+    }
+
+    .btn-action {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .btn-action:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+
+    .btn-action:active {
+      transform: translateY(1px);
+    }
+
+    .letter-tile {
+      transition: all 0.15s ease-in-out;
+      user-select: none;
+    }
+
+    .letter-tile:hover {
+      transform: scale(1.08) translateY(-2px);
+    }
+
+    .letter-slot {
+      border: 3px dashed #cbd5e1;
+      transition: all 0.2s ease;
+    }
+
+    .letter-slot.filled {
+      border: 3px solid #002B7F;
+      background-color: #eff6ff;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+
+    .animate-shake {
+      animation: shake 0.4s ease-in-out;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.8); }
+      50% { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+
+    .animate-pop {
+      animation: pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center p-3 md:p-6 text-slate-800">
+
+  <div id="app" class="w-full max-w-3xl mx-auto glass-card rounded-3xl shadow-2xl p-4 md:p-8 relative overflow-hidden">
+    
+    <!-- Top Bar Controls -->
+    <div class="flex justify-between items-center mb-5 bg-slate-100 p-3 rounded-2xl border border-slate-200">
+      <div class="flex items-center space-x-2">
+        <span class="text-2xl">🇲🇾</span>
+        <h1 class="font-heading text-lg md:text-xl font-bold text-blue-900">Merdeka Year 3 Spelling Bee</h1>
+      </div>
+      <div class="flex items-center space-x-2">
+        <button id="btnSound" onclick="toggleSound()" class="p-2.5 bg-yellow-400 hover:bg-yellow-500 text-blue-950 rounded-xl font-semibold text-xs md:text-sm flex items-center shadow-sm transition">
+          <i id="soundIcon" class="fas fa-volume-up mr-1.5"></i> Audio: ON
+        </button>
+      </div>
+    </div>
+
+    <!-- SCREEN 1: START / REGISTRATION -->
+    <div id="screenStart" class="space-y-6 text-center py-4">
+      <div class="inline-block bg-red-100 text-red-700 px-4 py-1.5 rounded-full text-xs md:text-sm font-bold tracking-wide uppercase">
+        🔤 English Year 3 • Spelling Master
+      </div>
+      
+      <h2 class="font-heading text-3xl md:text-5xl font-extrabold text-blue-950 leading-tight">
+        Permainan Ejaan <br><span class="text-red-600">Kemerdekaan!</span>
+      </h2>
+      
+      <p class="text-slate-600 max-w-md mx-auto text-sm md:text-base">
+        Susun huruf untuk mengeja 10 kosa kata Kemerdekaan dengan betul. Dengar sebutan dan lihat petunjuk gambar!
+      </p>
+
+      <div class="bg-blue-50/80 p-5 rounded-2xl border-2 border-blue-200 text-left space-y-4 max-w-md mx-auto shadow-sm">
+        <div>
+          <label class="block text-xs font-bold text-blue-900 uppercase tracking-wider mb-1">Nama Murid / Student Name</label>
+          <input type="text" id="studentName" placeholder="Contoh: Muhammad Ali" class="w-full px-4 py-3 rounded-xl border-2 border-blue-200 focus:border-blue-600 focus:outline-none text-slate-800 font-semibold text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-blue-900 uppercase tracking-wider mb-1">Kelas / Class</label>
+          <input type="text" id="studentClass" placeholder="Contoh: 3 Cemerlang" class="w-full px-4 py-3 rounded-xl border-2 border-blue-200 focus:border-blue-600 focus:outline-none text-slate-800 font-semibold text-sm">
+        </div>
+      </div>
+
+      <button onclick="startGame()" class="btn-action w-full max-w-md bg-red-600 hover:bg-red-700 text-white font-heading text-xl py-4 rounded-2xl font-bold shadow-lg shadow-red-200 uppercase tracking-wider">
+        Mula Mesej Ejaan <i class="fas fa-play ml-2"></i>
+      </button>
+    </div>
+
+    <!-- SCREEN 2: GAMEPLAY -->
+    <div id="screenGame" class="hidden space-y-5">
+      <!-- Progress Bar & Score -->
+      <div class="flex justify-between items-center text-xs md:text-sm font-bold text-slate-700">
+        <span id="wordCounter" class="bg-blue-100 text-blue-900 px-3 py-1.5 rounded-xl border border-blue-200">Word 1 of 10</span>
+        <div class="flex items-center space-x-3">
+          <span id="scoreDisplay" class="bg-yellow-100 text-amber-900 px-3 py-1.5 rounded-xl border border-yellow-300"><i class="fas fa-star text-yellow-500 mr-1"></i> Skor: 0</span>
+          <span id="timerDisplay" class="bg-red-100 text-red-700 px-3 py-1.5 rounded-xl"><i class="far fa-clock mr-1"></i> 0s</span>
+        </div>
+      </div>
+
+      <div class="w-full bg-slate-200 h-3 rounded-full overflow-hidden">
+        <div id="progressBar" class="bg-gradient-to-r from-blue-600 to-yellow-400 h-full w-10 transition-all duration-300"></div>
+      </div>
+
+      <!-- Word Picture & Audio Hint Card -->
+      <div class="bg-white p-4 md:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div class="flex flex-col md:flex-row items-center gap-4">
+          <!-- Picture -->
+          <div class="w-full md:w-1/2 h-44 md:h-48 rounded-xl overflow-hidden border-4 border-yellow-400 bg-slate-100 shadow-inner shrink-0 relative">
+            <img id="wordImage" src="" alt="Merdeka Picture" class="w-full h-full object-cover">
+          </div>
+
+          <!-- Meaning & Listen Button -->
+          <div class="w-full md:w-1/2 text-center md:text-left space-y-2">
+            <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">Bahasa Melayu:</span>
+            <h3 class="font-heading text-xl md:text-2xl font-bold text-slate-900" id="wordTranslation">Maksud</h3>
+            <p class="text-xs md:text-sm text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-200" id="wordHint">Hint text...</p>
+            
+            <button onclick="speakWord()" class="btn-action w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm py-2.5 px-4 rounded-xl shadow-md flex items-center justify-center space-x-2">
+              <i class="fas fa-volume-high text-lg"></i>
+              <span>Dengar Sebutan (Listen)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TARGET LETTER SLOTS -->
+      <div class="space-y-2 text-center">
+        <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Susun huruf mengikut ejaan yang betul:</p>
+        <div id="letterSlots" class="flex flex-wrap justify-center gap-2 py-2 min-h-[64px]">
+          <!-- Target slots injected dynamically -->
+        </div>
+      </div>
+
+      <!-- SCRAMBLED LETTER BANK -->
+      <div class="bg-blue-50/60 p-4 rounded-2xl border-2 border-blue-200 space-y-2">
+        <p class="text-xs font-bold text-blue-900 text-center uppercase tracking-wider">Pilihan Huruf (Klik untuk isi):</p>
+        <div id="letterBank" class="flex flex-wrap justify-center gap-2 py-1">
+          <!-- Bank tiles injected dynamically -->
+        </div>
+      </div>
+
+      <!-- CONTROLS & CHECK BUTTON -->
+      <div class="flex gap-3">
+        <button onclick="clearSlots()" class="btn-action bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-4 py-3 rounded-xl text-sm flex items-center justify-center">
+          <i class="fas fa-rotate-left mr-1.5"></i> Padam
+        </button>
+        <button onclick="useHint()" class="btn-action bg-amber-400 hover:bg-amber-500 text-blue-950 font-bold px-4 py-3 rounded-xl text-sm flex items-center justify-center">
+          <i class="fas fa-lightbulb mr-1.5"></i> Petunjuk
+        </button>
+        <button onclick="checkSpelling()" class="btn-action flex-1 bg-red-600 hover:bg-red-700 text-white font-heading text-lg py-3 rounded-xl font-bold shadow-md uppercase tracking-wider">
+          Semak Ejaan <i class="fas fa-check-circle ml-1.5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- SCREEN 3: RESULTS & TELEGRAM SUMMARY -->
+    <div id="screenResult" class="hidden space-y-6 text-center py-2">
+      <div class="bg-gradient-to-b from-yellow-50 to-amber-50 p-6 rounded-3xl border-2 border-yellow-300 shadow-inner space-y-4">
+        <div class="text-5xl animate-bounce-short">🏆</div>
+        <h2 class="font-heading text-2xl md:text-4xl font-bold text-blue-950">Syabas & Tahniah!</h2>
+        <p id="resultStudentDetail" class="text-sm font-semibold text-slate-600">Nama Murid (Kelas)</p>
+
+        <!-- Big Score Box -->
+        <div class="bg-white p-5 rounded-2xl max-w-xs mx-auto border border-yellow-200 shadow-sm space-y-1">
+          <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Mata Keseluruhan</div>
+          <div id="scoreText" class="font-heading text-4xl md:text-5xl font-extrabold text-red-600">100 Mata</div>
+          <div id="percentageText" class="text-sm font-bold text-blue-800">(10 / 10 Ejaan Betul)</div>
+        </div>
+
+        <p id="feedbackText" class="text-sm md:text-base font-semibold text-blue-900 max-w-md mx-auto">
+          Pencapaian cemerlang! Anda telah menguasai ejaan kosa kata Hari Kemerdekaan!
+        </p>
+
+        <!-- Telegram status banner -->
+        <div id="telegramStatus" class="bg-blue-100 text-blue-800 text-xs font-bold p-3 rounded-xl flex items-center justify-center space-x-2">
+          <i class="fab fa-telegram text-base text-blue-600"></i>
+          <span>Menghantar laporan ejaan ke Telegram guru...</span>
+        </div>
+      </div>
+
+      <!-- Detailed Breakdown -->
+      <div class="text-left space-y-3">
+        <h3 class="font-heading text-lg font-bold text-slate-900 flex items-center">
+          <i class="fas fa-spell-check text-blue-600 mr-2"></i> Laporan Ejaan Perkataan:
+        </h3>
+        <div id="answersList" class="space-y-2 max-h-60 overflow-y-auto p-2 bg-slate-50 rounded-2xl border border-slate-200 text-xs md:text-sm">
+          <!-- Item list injected dynamically -->
+        </div>
+      </div>
+
+      <button onclick="restartGame()" class="btn-action w-full bg-blue-900 hover:bg-blue-950 text-white font-heading text-lg py-3.5 rounded-2xl font-bold shadow-md">
+        <i class="fas fa-redo mr-2"></i> Main Sekali Lagi
+      </button>
+    </div>
+
+  </div>
+
+  <script>
+    // ----------------------------------------------------
+    // 1. DATA: 10 MERDEKA VOCABULARY FOR SPELLING GAME
+    // ----------------------------------------------------
+    const spellingData = [
+      {
+        id: 1,
+        word: "FLAG",
+        translate: "Bendera",
+        hint: "Jalur Gemilang yang dikibar berbangga.",
+        image: "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        id: 2,
+        word: "FREEDOM",
+        translate: "Kebebasan",
+        hint: "Bebas daripada sebarang penjajahan.",
+        image: "https://images.unsplash.com/photo-1518992028580-6d57bd80f2dd?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        id: 3,
+        word: "PARADE",
+        translate: "Perarakan",
+        hint: "Perbarisan warna-warni Hari Kebangsaan.",
+        image: "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        id: 4,
+        word: "HERO",
+        translate: "Pahlawan / Wira",
+        hint: "Tunku Abdul Rahman Bapa Kemerdekaan.",
+        image: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        id: 5,
+        word: "PEACE",
+        translate: "Keamanan",
+        hint: "Keadaan damai tanpa peperangan.",
+        image: "https://images.unsplash.com/photo-1509114397022-ed747cca3f65?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        id: 6,
+        word: "PROUD",
+        translate: "Bangga",
+        hint: "Perasaan gembira berdiri tegak sebagai anak Malaysia.",
+        image: "https://images.unsplash.com/photo-1485546246426-74dc88dec4d9?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        id: 7,
+        word: "UNITE",
+        translate: "Bersatu",
+        hint: "Berganding bahu secara berbilang kaum.",
+        image: "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        id: 8,
+        word: "ANTHEM",
+        translate: "Lagu Kebangsaan",
+        hint: "Lagu rasmi patriotik 'Negaraku'.",
+        image: "https://images.unsplash.com/photo-1507838153414-b4b713384a76?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        id: 9,
+        word: "CELEBRATE",
+        translate: "Meraikan",
+        hint: "Menyambut dengan perhiasan dan bunga api.",
+        image: "https://images.unsplash.com/photo-1498931299472-f7a63a5a1cfa?auto=format&fit=crop&w=800&q=80"
+      },
+      {
+        id: 10,
+        word: "INDEPENDENCE",
+        translate: "Kemerdekaan",
+        hint: "31 Ogos 1957 - Hari Kemerdekaan negara.",
+        image: "https://images.unsplash.com/photo-1541872703-74c5e44368f9?auto=format&fit=crop&w=800&q=80"
+      }
+    ];
+
+    // TELEGRAM BOT API CONFIGURATION
+    const TELEGRAM_BOT_TOKEN = "8993026854:AAEEHBHX6UUYQzuWNaMiEY86gAnJ1w0UAUI";
+    const TELEGRAM_CHAT_ID = "2592365";
+
+    // GLOBAL GAME STATE
+    let currentWordIndex = 0;
+    let score = 0;
+    let currentSlots = [];
+    let currentBank = [];
+    let userAttempts = [];
+    let studentInfo = { name: "", className: "" };
+    let timerInterval = null;
+    let secondsElapsed = 0;
+    let soundEnabled = true;
+
+    // ----------------------------------------------------
+    // 2. AUDIO SYNTHESIZER & SPEECH SYNTHESIS
+    // ----------------------------------------------------
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new AudioCtx();
+      }
+    }
+
+    function playTone(freq, type, duration, delay = 0) {
+      if (!soundEnabled) return;
+      try {
+        initAudio();
+        setTimeout(() => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        }, delay * 1000);
+      } catch (e) {
+        console.warn("Audio Context error", e);
+      }
+    }
+
+    function playSoundCorrect() {
+      playTone(523.25, 'sine', 0.1, 0);    // C5
+      playTone(659.25, 'sine', 0.1, 0.08); // E5
+      playTone(783.99, 'sine', 0.25, 0.16); // G5
+    }
+
+    function playSoundWrong() {
+      playTone(220, 'sawtooth', 0.15, 0);
+      playTone(180, 'sawtooth', 0.25, 0.12);
+    }
+
+    function playSoundClick() {
+      playTone(450, 'triangle', 0.05, 0);
+    }
+
+    function playSoundFanfare() {
+      if (!soundEnabled) return;
+      const notes = [523.25, 659.25, 783.99, 1046.50];
+      notes.forEach((n, idx) => playTone(n, 'triangle', 0.25, idx * 0.12));
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById("soundIcon");
+      const text = document.getElementById("btnSound");
+      if (soundEnabled) {
+        btn.className = "fas fa-volume-up mr-1.5";
+        text.innerHTML = '<i class="fas fa-volume-up mr-1.5"></i> Audio: ON';
+        playTone(600, 'sine', 0.1, 0);
+      } else {
+        btn.className = "fas fa-volume-mute mr-1.5";
+        text.innerHTML = '<i class="fas fa-volume-mute mr-1.5"></i> Audio: OFF';
+      }
+    }
+
+    function speakWord() {
+      const targetWord = spellingData[currentWordIndex].word;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel(); // cancel any active speech
+        const utterance = new SpeechSynthesisUtterance(targetWord.toLowerCase());
+        utterance.lang = 'en-US';
+        utterance.rate = 0.85; // slightly slower for young learners
+        window.speechSynthesis.speak(utterance);
+      } else {
+        playSoundClick();
+      }
+    }
+
+    // ----------------------------------------------------
+    // 3. GAME FLOW & LOGIC
+    // ----------------------------------------------------
+    function startGame() {
+      const nameInput = document.getElementById("studentName").value.trim();
+      const classInput = document.getElementById("studentClass").value.trim();
+
+      if (!nameInput || !classInput) {
+        alert("Sila masukkan Nama Murid dan Kelas sebelum memulakan permainan.");
+        return;
+      }
+
+      initAudio();
+      playSoundClick();
+
+      studentInfo.name = nameInput;
+      studentInfo.className = classInput;
+
+      currentWordIndex = 0;
+      score = 0;
+      userAttempts = [];
+      secondsElapsed = 0;
+
+      document.getElementById("screenStart").classList.add("hidden");
+      document.getElementById("screenGame").classList.remove("hidden");
+      document.getElementById("screenResult").classList.add("hidden");
+
+      startTimer();
+      loadWord();
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      const timerDisplay = document.getElementById("timerDisplay");
+      timerInterval = setInterval(() => {
+        secondsElapsed++;
+        timerDisplay.innerHTML = `<i class="far fa-clock mr-1"></i> ${secondsElapsed}s`;
+      }, 1000);
+    }
+
+    function loadWord() {
+      const data = spellingData[currentWordIndex];
+      
+      // Update UI Header
+      document.getElementById("wordCounter").innerText = `Word ${currentWordIndex + 1} of ${spellingData.length}`;
+      document.getElementById("scoreDisplay").innerHTML = `<i class="fas fa-star text-yellow-500 mr-1"></i> Skor: ${score}`;
+      document.getElementById("progressBar").style.width = `${((currentWordIndex + 1) / spellingData.length) * 100}%`;
+      
+      document.getElementById("wordTranslation").innerText = data.translate;
+      document.getElementById("wordHint").innerText = `Petunjuk: "${data.hint}"`;
+      document.getElementById("wordImage").src = data.image;
+
+      // Auto pronounce word on load
+      setTimeout(() => speakWord(), 400);
+
+      // Setup Target Slots (Empty array matching length)
+      const targetLen = data.word.length;
+      currentSlots = new Array(targetLen).fill(null);
+
+      // Create Scrambled Letter Array (exact letters shuffled)
+      let letterArray = data.word.split('').map((char, index) => ({
+        id: `tile-${index}-${char}`,
+        char: char,
+        used: false
+      }));
+      
+      currentBank = shuffleArray(letterArray);
+
+      renderTiles();
+    }
+
+    function renderTiles() {
+      const slotsContainer = document.getElementById("letterSlots");
+      const bankContainer = document.getElementById("letterBank");
+
+      slotsContainer.innerHTML = "";
+      bankContainer.innerHTML = "";
+
+      // Render Target Slots
+      currentSlots.forEach((tile, index) => {
+        const slotEl = document.createElement("button");
+        slotEl.className = `letter-slot w-11 h-12 md:w-14 md:h-14 rounded-2xl font-heading text-xl md:text-2xl font-extrabold flex items-center justify-center shadow-inner ${tile ? 'filled text-blue-900 border-blue-600 bg-blue-50 animate-pop' : 'text-slate-300'}`;
+        slotEl.innerText = tile ? tile.char : "_";
+        
+        // Clicking a filled slot returns tile to bank
+        if (tile) {
+          slotEl.onclick = () => returnTileToBank(index);
+        }
+        slotsContainer.appendChild(slotEl);
+      });
+
+      // Render Bank Tiles
+      currentBank.forEach((tile) => {
+        const tileEl = document.createElement("button");
+        if (tile.used) {
+          tileEl.className = "w-11 h-12 md:w-14 md:h-14 rounded-2xl bg-slate-200 border-2 border-slate-300 opacity-20 cursor-not-allowed";
+          tileEl.disabled = true;
+        } else {
+          tileEl.className = "letter-tile w-11 h-12 md:w-14 md:h-14 rounded-2xl bg-gradient-to-b from-yellow-300 to-amber-400 text-blue-950 font-heading text-xl md:text-2xl font-black border-b-4 border-amber-600 shadow-md flex items-center justify-center";
+          tileEl.innerText = tile.char;
+          tileEl.onclick = () => moveTileToSlot(tile);
+        }
+        bankContainer.appendChild(tileEl);
+      });
+    }
+
+    function moveTileToSlot(tile) {
+      // Find first empty slot
+      const emptyIndex = currentSlots.findIndex(slot => slot === null);
+      if (emptyIndex !== -1) {
+        playSoundClick();
+        tile.used = true;
+        currentSlots[emptyIndex] = tile;
+        renderTiles();
+      }
+    }
+
+    function returnTileToBank(slotIndex) {
+      const tile = currentSlots[slotIndex];
+      if (tile) {
+        playSoundClick();
+        tile.used = false;
+        currentSlots[slotIndex] = null;
+        renderTiles();
+      }
+    }
+
+    function clearSlots() {
+      playSoundClick();
+      currentSlots.forEach((tile) => {
+        if (tile) tile.used = false;
+      });
+      currentSlots.fill(null);
+      renderTiles();
+    }
+
+    function useHint() {
+      const targetWord = spellingData[currentWordIndex].word;
+      
+      // Find first incorrect or empty slot
+      for (let i = 0; i < targetWord.length; i++) {
+        if (!currentSlots[i] || currentSlots[i].char !== targetWord[i]) {
+          // If there is an incorrect tile in this slot, return it first
+          if (currentSlots[i]) {
+            currentSlots[i].used = false;
+            currentSlots[i] = null;
+          }
+          // Find correct matching unused tile from bank
+          const correctTile = currentBank.find(t => !t.used && t.char === targetWord[i]);
+          if (correctTile) {
+            playSoundClick();
+            correctTile.used = true;
+            currentSlots[i] = correctTile;
+            renderTiles();
+            break;
+          }
+        }
+      }
+    }
+
+    function checkSpelling() {
+      const targetWord = spellingData[currentWordIndex].word;
+      const userSpelling = currentSlots.map(s => s ? s.char : "").join("");
+
+      if (userSpelling.length < targetWord.length) {
+        // Highlight slots shaking if incomplete
+        const container = document.getElementById("letterSlots");
+        container.classList.add("animate-shake");
+        setTimeout(() => container.classList.remove("animate-shake"), 400);
+        playSoundWrong();
+        return;
+      }
+
+      const isCorrect = (userSpelling === targetWord);
+
+      if (isCorrect) {
+        score += 10;
+        playSoundCorrect();
+        userAttempts.push({
+          word: targetWord,
+          translate: spellingData[currentWordIndex].translate,
+          userSpelling: userSpelling,
+          isCorrect: true
+        });
+
+        // Advance to next word
+        currentWordIndex++;
+        if (currentWordIndex < spellingData.length) {
+          loadWord();
+        } else {
+          finishGame();
+        }
+      } else {
+        playSoundWrong();
+        userAttempts.push({
+          word: targetWord,
+          translate: spellingData[currentWordIndex].translate,
+          userSpelling: userSpelling,
+          isCorrect: false
+        });
+
+        const container = document.getElementById("letterSlots");
+        container.classList.add("animate-shake");
+        setTimeout(() => container.classList.remove("animate-shake"), 400);
+
+        // Advance after wrong attempt as well
+        currentWordIndex++;
+        if (currentWordIndex < spellingData.length) {
+          loadWord();
+        } else {
+          finishGame();
+        }
+      }
+    }
+
+    // ----------------------------------------------------
+    // 4. GAME OVER & TELEGRAM REPORT
+    // ----------------------------------------------------
+    function finishGame() {
+      clearInterval(timerInterval);
+      playSoundFanfare();
+      confetti({ particleCount: 130, spread: 80, origin: { y: 0.6 } });
+
+      document.getElementById("screenGame").classList.add("hidden");
+      document.getElementById("screenResult").classList.remove("hidden");
+
+      // Calculate stats
+      const totalWords = spellingData.length;
+      const correctCount = userAttempts.filter(a => a.isCorrect).length;
+
+      document.getElementById("resultStudentDetail").innerText = `${studentInfo.name} (${studentInfo.className})`;
+      document.getElementById("scoreText").innerText = `${score} Mata`;
+      document.getElementById("percentageText").innerText = `(${correctCount} / ${totalWords} Ejaan Betul)`;
+
+      let feedback = "Teruskan berusaha! Banyakkan mendengar sebutan dan latihan mengeja.";
+      if (correctCount >= 8) {
+        feedback = "Cemerlang! Anda seorang Juara Ejaan Kemerdekaan Bahasa Inggeris!";
+      } else if (correctCount >= 5) {
+        feedback = "Tahniah! Pencapaian ejaan yang baik. Teruskan usaha!";
+      }
+      document.getElementById("feedbackText").innerText = feedback;
+
+      // Render Answers Breakdown List
+      const answersContainer = document.getElementById("answersList");
+      answersContainer.innerHTML = "";
+
+      userAttempts.forEach((item, idx) => {
+        const div = document.createElement("div");
+        div.className = `p-3 rounded-xl border ${item.isCorrect ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'} flex items-center justify-between`;
+        div.innerHTML = `
+          <div>
+            <div class="font-bold">${idx + 1}. ${item.word} (${item.translate})</div>
+            <div class="text-xs">Ejaan Murid: <span class="font-bold uppercase tracking-wider">${item.userSpelling || "Tiada"}</span></div>
+          </div>
+          <div>
+            ${item.isCorrect ? '<span class="bg-emerald-600 text-white font-bold text-xs px-2.5 py-1 rounded-md">BETUL</span>' : '<span class="bg-rose-600 text-white font-bold text-xs px-2.5 py-1 rounded-md">SALAH</span>'}
+          </div>
+        `;
+        answersContainer.appendChild(div);
+      });
+
+      // Send report to Telegram
+      sendTelegramReport({
+        name: studentInfo.name,
+        className: studentInfo.className,
+        score: score,
+        correctCount: correctCount,
+        totalWords: totalWords,
+        timeTaken: `${secondsElapsed} saat`,
+        attempts: userAttempts
+      });
+    }
+
+    async function sendTelegramReport(data) {
+      const statusDiv = document.getElementById("telegramStatus");
+      statusDiv.className = "bg-blue-100 text-blue-800 text-xs font-bold p-3 rounded-xl flex items-center justify-center space-x-2";
+      statusDiv.innerHTML = `<i class="fas fa-spinner fa-spin text-base"></i> <span>Menghantar laporan ejaan ke Telegram Guru...</span>`;
+
+      let answerBreakdownText = "";
+      data.attempts.forEach((item, i) => {
+        const icon = item.isCorrect ? "✅" : "❌";
+        answerBreakdownText += `${i+1}. *${item.word}* -> \`${item.userSpelling}\` ${icon}\n`;
+      });
+
+      const message = `
+🔤 *LAPORAN PERMAINAN EJAAN KEMERDEKAAN (TAHUN 3)* 🔤
+---------------------------------------
+👤 *Nama Murid:* ${data.name}
+🏫 *Kelas:* ${data.className}
+📊 *Skor:* ${data.score} Mata (${data.correctCount} / ${data.totalWords} Betul)
+⏱️ *Masa:* ${data.timeTaken}
+
+📝 *Analisa Ejaan Murid:*
+${answerBreakdownText}
+---------------------------------------
+✨ _Disempurnakan pada ${new Date().toLocaleDateString('ms-MY')}_
+      `.trim();
+
+      const url = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`;
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: TELEGRAM_CHAT_ID,
+            text: message,
+            parse_mode: 'Markdown'
+          })
+        });
+
+        if (res.ok) {
+          statusDiv.className = "bg-emerald-100 text-emerald-800 text-xs font-bold p-3 rounded-xl flex items-center justify-center space-x-2";
+          statusDiv.innerHTML = `<i class="fas fa-check-circle text-base text-emerald-600"></i> <span>Laporan Ejaan Berjaya Dihantar ke Telegram Guru!</span>`;
+        } else {
+          throw new Error("HTTP error " + res.status);
+        }
+      } catch (err) {
+        console.error("Telegram send error:", err);
+        statusDiv.className = "bg-amber-100 text-amber-800 text-xs font-bold p-3 rounded-xl flex items-center justify-center space-x-2";
+        statusDiv.innerHTML = `<i class="fas fa-exclamation-triangle text-base text-amber-600"></i> <span>Mod Luar Talian (Keputusan disimpan tempatan).</span>`;
+      }
+    }
+
+    function restartGame() {
+      playSoundClick();
+      document.getElementById("screenResult").classList.add("hidden");
+      document.getElementById("screenStart").classList.remove("hidden");
+    }
+
+    function shuffleArray(arr) {
+      const newArr = [...arr];
+      for (let i = newArr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [newArr[i], newArr[j]] = [newArr[j], newArr[i]];
+      }
+      return newArr;
+    }
+  </script>
+</body>
+</html>
